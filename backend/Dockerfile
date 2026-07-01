@@ -1,4 +1,6 @@
 ARG MAVEN_IMAGE=maven:3.9-eclipse-temurin-17-alpine
+ARG JRE_IMAGE=eclipse-temurin:17-jre-alpine
+
 FROM ${MAVEN_IMAGE} AS builder
 WORKDIR /app
 COPY pom.xml settings-ci.xml ./
@@ -6,7 +8,6 @@ RUN mvn -s settings-ci.xml dependency:go-offline -B
 COPY src ./src
 RUN mvn -s settings-ci.xml package -DskipTests -B
 
-ARG JRE_IMAGE=eclipse-temurin:17-jre-alpine
 FROM ${JRE_IMAGE} AS runner
 WORKDIR /app
 RUN apk add --no-cache curl
