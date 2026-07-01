@@ -1,13 +1,13 @@
-# syntax=docker/dockerfile:1
-
-FROM maven:3.9-eclipse-temurin-17-alpine AS builder
+ARG MAVEN_IMAGE=maven:3.9-eclipse-temurin-17-alpine
+FROM ${MAVEN_IMAGE} AS builder
 WORKDIR /app
-COPY pom.xml .
-RUN mvn dependency:go-offline -B
+COPY pom.xml settings-ci.xml ./
+RUN mvn -s settings-ci.xml dependency:go-offline -B
 COPY src ./src
-RUN mvn package -DskipTests -B
+RUN mvn -s settings-ci.xml package -DskipTests -B
 
-FROM eclipse-temurin:17-jre-alpine AS runner
+ARG JRE_IMAGE=eclipse-temurin:17-jre-alpine
+FROM ${JRE_IMAGE} AS runner
 WORKDIR /app
 RUN apk add --no-cache curl
 RUN addgroup -S spring && adduser -S spring -G spring

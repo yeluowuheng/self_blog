@@ -16,8 +16,9 @@ stages:
 variables:
   DOCKER_TLS_CERTDIR: ""
   DOCKER_DRIVER: overlay2
-  # GitLab 内置 Registry 地址，形如 registry.gitlab.com/用户名/项目名
   REGISTRY_IMAGE: $CI_REGISTRY_IMAGE
+  # 极狐 Runner 访问 Docker Hub 易超时，CI 走 DaoCloud 镜像加速
+  DOCKER_MIRROR: docker.m.daocloud.io
 
 .build-template: &build-template
   stage: build
@@ -25,7 +26,7 @@ variables:
   services:
     - docker:24-dind
   before_script:
-    - echo "Registry=$CI_REGISTRY Image=$CI_REGISTRY_IMAGE"
+    - echo "Registry=$CI_REGISTRY Image=$CI_REGISTRY_IMAGE Mirror=$DOCKER_MIRROR"
     - docker info
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
   rules:
@@ -34,14 +35,26 @@ variables:
 build-backend:
   <<: *build-template
   script:
-    - docker build -t "$REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA" -t "$REGISTRY_IMAGE/backend:latest" ./backend
+    - |
+      docker build \
+        --build-arg MAVEN_IMAGE=$DOCKER_MIRROR/maven:3.9-eclipse-temurin-17-alpine \
+        --build-arg JRE_IMAGE=$DOCKER_MIRROR/eclipse-temurin:17-jre-alpine \
+        -t "$REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA" \
+        -t "$REGISTRY_IMAGE/backend:latest" \
+        ./backend
     - docker push "$REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA"
     - docker push "$REGISTRY_IMAGE/backend:latest"
 
 build-frontend:
   <<: *build-template
   script:
-    - docker build --build-arg NEXT_PUBLIC_API_BASE_URL= -t "$REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA" -t "$REGISTRY_IMAGE/frontend:latest" ./frontend
+    - |
+      docker build \
+        --build-arg NODE_IMAGE=$DOCKER_MIRROR/node:20-alpine \
+        --build-arg NEXT_PUBLIC_API_BASE_URL= \
+        -t "$REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA" \
+        -t "$REGISTRY_IMAGE/frontend:latest" \
+        ./frontend
     - docker push "$REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA"
     - docker push "$REGISTRY_IMAGE/frontend:latest"
 
