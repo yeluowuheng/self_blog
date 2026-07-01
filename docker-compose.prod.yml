@@ -1,0 +1,17 @@
+# 生产环境叠加：MySQL 调优 + 强制使用 Registry 镜像
+services:
+  mysql:
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./deploy/mysql/my.cnf:/etc/mysql/conf.d/custom.cnf:ro
+    command: --default-authentication-plugin=mysql_native_password
+
+  backend:
+    cpus: 0.75
+
+  frontend:
+    cpus: 0.75
+
+  caddy:
+    cpus: 0.25

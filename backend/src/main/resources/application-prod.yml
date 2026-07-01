@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: jdbc:mysql://mysql:3306/myspace?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+  mybatis-plus:
+    configuration:
+      log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost,https://localhost}

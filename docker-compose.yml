@@ -1,0 +1,99 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    mem_limit: ${MYSQL_MEM_LIMIT:-512m}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: myspace
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - web
+
+  backend:
+    image: ${REGISTRY_IMAGE:-local/myspace}/backend:${IMAGE_TAG:-dev}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    mem_limit: ${BACKEND_MEM_LIMIT:-384m}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/myspace?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      APP_CORS_ORIGINS: ${APP_CORS_ORIGINS:-http://localhost,https://localhost}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me}
+      JWT_SECRET: ${JWT_SECRET:-please-set-a-strong-secret-at-least-32-chars}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--Xms128m -Xmx320m}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - web
+
+  frontend:
+    image: ${REGISTRY_IMAGE:-local/myspace}/frontend:${IMAGE_TAG:-dev}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ""
+    restart: unless-stopped
+    mem_limit: ${FRONTEND_MEM_LIMIT:-384m}
+    environment:
+      NEXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost}
+      NEXT_PUBLIC_API_BASE_URL: ""
+      JWT_SECRET: ${JWT_SECRET:-please-set-a-strong-secret-at-least-32-chars}
+      BACKEND_INTERNAL_URL: http://backend:8080
+    volumes:
+      - uploads_data:/app/public/uploads
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - web
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    mem_limit: ${CADDY_MEM_LIMIT:-64m}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - web
+
+networks:
+  web:
+
+volumes:
+  mysql_data:
+  caddy_data:
+  caddy_config:
+  uploads_data:
