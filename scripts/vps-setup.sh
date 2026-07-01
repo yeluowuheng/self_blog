@@ -1,6 +1,7 @@
 #!/bin/bash
-# 在全新 VPS（Ubuntu/Debian）上运行一次，安装 Docker 并配置 swap
-# 用法: curl -fsSL ... | bash   或   sudo bash scripts/vps-setup.sh
+# VPS 一次性准备：安装 Docker + swap
+# 支持 OpenCloudOS / CentOS / RHEL / Ubuntu / Debian
+# 用法: sudo bash scripts/vps-setup.sh
 
 set -euo pipefail
 
@@ -9,11 +10,46 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-echo "==> 安装 Docker..."
-if ! command -v docker >/dev/null 2>&1; then
+install_docker_rhel() {
+  echo "    使用 Docker CE 官方源（RHEL 系）..."
+  dnf install -y dnf-plugins-core
+  if [ ! -f /etc/yum.repos.d/docker-ce.repo ]; then
+    dnf config-manager --add-repo https://download.docker.com/linux/centos/docker-ce.repo
+  fi
+  dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  systemctl enable docker
+  systemctl start docker
+}
+
+install_docker_debian() {
+  echo "    使用 get.docker.com（Debian/Ubuntu）..."
   curl -fsSL https://get.docker.com | sh
   systemctl enable docker
   systemctl start docker
+}
+
+echo "==> 安装 Docker..."
+if command -v docker >/dev/null 2>&1; then
+  echo "    Docker 已安装: $(docker --version)"
+else
+  if [ -f /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    case "${ID:-}${ID_LIKE:-}" in
+      *opencloudos*|*centos*|*rhel*|*rocky*|*almalinux*|*fedora*|*tencentos*)
+        install_docker_rhel
+        ;;
+      *ubuntu*|*debian*)
+        install_docker_debian
+        ;;
+      *)
+        echo "未识别的发行版: ${PRETTY_NAME:-unknown}，尝试 RHEL 系安装..."
+        install_docker_rhel || install_docker_debian
+        ;;
+    esac
+  else
+    install_docker_rhel || install_docker_debian
+  fi
 fi
 
 echo "==> 配置 2GB swap（4G 内存 VPS 建议）..."
@@ -22,8 +58,8 @@ if [ ! -f /swapfile ]; then
   chmod 600 /swapfile
   mkswap /swapfile
   swapon /swapfile
-  echo '/swapfile none swap sw 0 0' >> /etc/fstab
-  echo "vm.swappiness=10" >> /etc/sysctl.conf
+  grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  grep -q 'vm.swappiness' /etc/sysctl.conf || echo "vm.swappiness=10" >> /etc/sysctl.conf
   sysctl -p
 fi
 
@@ -31,9 +67,9 @@ echo "==> 创建部署目录..."
 mkdir -p /opt/myspace
 
 echo ""
-echo "完成。下一步："
-echo "  1. 将 SSH 公钥加入 ~/.ssh/authorized_keys（供 GitLab CI 部署）"
-echo "  2. git clone 你的 GitLab 仓库到 /opt/myspace"
-echo "  3. cp .env.example .env 并填写域名、密码、JWT_SECRET"
-echo "  4. 在 .env 中设置 REGISTRY_IMAGE=registry.gitlab.com/你的用户名/项目名"
-echo "  5. 推送 main 分支触发 GitLab CI 自动部署"
+echo "完成。验证: docker --version && docker compose version"
+echo ""
+echo "下一步："
+echo "  1. cp .env.example .env 并填写域名、密码、JWT_SECRET"
+echo "  2. REGISTRY_IMAGE=registry.jihulab.com/1569850369-group/self_blog"
+echo "  3. docker login registry.jihulab.com && docker compose pull && docker compose up -d"
