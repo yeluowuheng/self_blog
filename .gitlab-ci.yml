@@ -4,7 +4,8 @@
 #   DEPLOY_HOST          服务器 IP 或域名
 #   DEPLOY_USER          SSH 用户，如 root
 #   DEPLOY_PATH          部署目录，如 /opt/myspace
-#   SSH_PRIVATE_KEY      部署用私钥（类型选「文件 File」，不要 Masked）
+#   SSH_PRIVATE_KEY           部署私钥（类型选「文件 File」，不要 Masked）
+#   SSH_PRIVATE_KEY_BASE64    备选：私钥 Base64 单行（变量类型，无空格）
 #
 # 可选:
 #   DEPLOY_SSH_PORT      默认 22
@@ -72,12 +73,16 @@ deploy-production:
     - eval "$(ssh-agent -s)"
     - |
       KEY_FILE="$HOME/.ssh/deploy_key"
-      if [ -f "$SSH_PRIVATE_KEY" ]; then
-        cp "$SSH_PRIVATE_KEY" "$KEY_FILE"
+      if [ -n "${SSH_PRIVATE_KEY_BASE64:-}" ]; then
+        echo "$SSH_PRIVATE_KEY_BASE64" | tr -d '\r\n ' | base64 -d > "$KEY_FILE"
+      elif [ -f "${SSH_PRIVATE_KEY:-}" ]; then
+        tr -d '\r' < "$SSH_PRIVATE_KEY" > "$KEY_FILE"
       else
         printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$KEY_FILE"
       fi
       chmod 600 "$KEY_FILE"
+      test -s "$KEY_FILE"
+      grep -q 'BEGIN.*PRIVATE KEY' "$KEY_FILE"
       ssh-keygen -y -f "$KEY_FILE" > /dev/null
       ssh-add "$KEY_FILE"
     - ssh-keyscan -p "${DEPLOY_SSH_PORT:-22}" "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
