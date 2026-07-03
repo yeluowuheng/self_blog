@@ -74,16 +74,19 @@ deploy-production:
     - |
       KEY_FILE="$HOME/.ssh/deploy_key"
       if [ -n "${SSH_PRIVATE_KEY_BASE64:-}" ]; then
-        echo "$SSH_PRIVATE_KEY_BASE64" | tr -d '\r\n ' | base64 -d > "$KEY_FILE"
+        echo "Using SSH_PRIVATE_KEY_BASE64 (length=${#SSH_PRIVATE_KEY_BASE64})"
+        printf '%s' "$SSH_PRIVATE_KEY_BASE64" | tr -d ' \r\n\t' | base64 -d > "$KEY_FILE" || { echo "ERROR: BASE64 decode failed"; exit 1; }
       elif [ -f "${SSH_PRIVATE_KEY:-}" ]; then
+        echo "Using SSH_PRIVATE_KEY file path"
         tr -d '\r' < "$SSH_PRIVATE_KEY" > "$KEY_FILE"
       else
-        printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$KEY_FILE"
+        echo "ERROR: Add SSH_PRIVATE_KEY_BASE64 in Settings -> CI/CD -> Variables"
+        exit 1
       fi
       chmod 600 "$KEY_FILE"
-      test -s "$KEY_FILE"
-      grep -q 'BEGIN.*PRIVATE KEY' "$KEY_FILE"
-      ssh-keygen -y -f "$KEY_FILE" > /dev/null
+      test -s "$KEY_FILE" || { echo "ERROR: key file is empty"; exit 1; }
+      head -n 1 "$KEY_FILE" | grep -q 'BEGIN.*PRIVATE KEY' || { echo "ERROR: not a valid private key header"; exit 1; }
+      ssh-keygen -y -f "$KEY_FILE" > /dev/null || { echo "ERROR: ssh-keygen cannot read key (check BASE64 or regenerate key)"; exit 1; }
       ssh-add "$KEY_FILE"
     - ssh-keyscan -p "${DEPLOY_SSH_PORT:-22}" "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
   script:
