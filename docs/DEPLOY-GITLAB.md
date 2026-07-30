@@ -114,9 +114,11 @@ powershell -File scripts/encode-deploy-key.ps1
 ## 四、自动部署流程
 
 ```
-push main → test-backend / test-frontend
-          → build-backend / build-frontend → push 镜像到 Registry
-          → deploy-production SSH 到 VPS → pull 镜像 → compose up
+push main → test-backend（Java 集成测试）
+          → test-api-python（pytest 接口冒烟，自动起 H2 后端）
+          → test-frontend（lint）
+          → build-backend / build-frontend → push 镜像
+          → deploy-production
 ```
 
 手动触发：GitLab → **Build → Pipelines → Run pipeline**（分支选 `main`）。

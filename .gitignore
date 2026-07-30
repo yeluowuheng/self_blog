@@ -4,6 +4,9 @@ out/
 .env
 .env.local
 .env.*.local
+api-tests/.venv/
+api-tests/__pycache__/
+api-tests/.pytest_cache/
 *.log
 
 # Java

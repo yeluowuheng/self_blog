@@ -97,6 +97,28 @@ npm run dev
 NEXT_PUBLIC_API_BASE_URL=http://localhost:8080
 ```
 
+## Python 接口自动化（pytest）
+
+独立目录 `api-tests/`，用 **pytest + requests** 对运行中的 API 做黑盒测试（适合测试岗练手/作品集）。
+
+```powershell
+# 终端 1：启动后端
+cd backend
+..\backend\mvnw.cmd --% spring-boot:run -Dspring-boot.run.profiles=dev
+
+# 终端 2：跑 Python 测试
+cd api-tests
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy env.example .env
+pytest -v
+```
+
+详见 **[api-tests/README.md](api-tests/README.md)**。Java 集成测试仍在 `backend/src/test`（`mvn test`）。
+
+**CI 自动执行**：push 到 `main` 时，GitLab 会跑 `test-api-python` job（启动 test 配置后端 + `pytest -v`），失败则不会 build/deploy，无需手测。
+
 ## 写内容
 
 `frontend/content/posts/*.mdx`：
