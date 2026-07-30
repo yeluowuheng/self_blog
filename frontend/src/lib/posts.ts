@@ -13,6 +13,10 @@ function parseCategory(value: unknown): PostCategory {
   return "life";
 }
 
+function parseDraft(value: unknown): boolean {
+  return value === true || value === "true";
+}
+
 function parsePostFile(filename: string): Post {
   const slug = filename.replace(/\.mdx$/, "");
   const fullPath = path.join(postsDirectory, filename);
@@ -28,34 +32,59 @@ function parsePostFile(filename: string): Post {
     tags: (data.tags as string[]) ?? [],
     category: parseCategory(data.category),
     cover: data.cover as string | undefined,
+    draft: parseDraft(data.draft),
+    series: typeof data.series === "string" ? data.series.trim() : undefined,
+    seriesOrder:
+      typeof data.seriesOrder === "number"
+        ? data.seriesOrder
+        : typeof data.seriesOrder === "string" && data.seriesOrder !== ""
+          ? Number(data.seriesOrder)
+          : undefined,
     readingTime: stats.text,
     content,
   };
 }
 
-export function getAllPosts(): PostMeta[] {
+function toMeta(post: Post): PostMeta {
+  const { content, ...meta } = post;
+  return meta;
+}
+
+function isPublished(post: Post | PostMeta): boolean {
+  return !post.draft;
+}
+
+function sortByDate(posts: PostMeta[]): PostMeta[] {
+  return [...posts].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+}
+
+export function getAllPosts(includeDrafts = false): PostMeta[] {
   if (!fs.existsSync(postsDirectory)) {
     return [];
   }
 
-  return fs
+  const posts = fs
     .readdirSync(postsDirectory)
     .filter((file) => file.endsWith(".mdx"))
-    .map((file) => {
-      const post = parsePostFile(file);
-      const { content: _, ...meta } = post;
-      return meta;
-    })
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    .map((file) => toMeta(parsePostFile(file)));
+
+  const visible = includeDrafts ? posts : posts.filter(isPublished);
+  return sortByDate(visible);
 }
 
 export function getPostsByCategory(category: PostCategory): PostMeta[] {
   return getAllPosts().filter((post) => post.category === category);
 }
 
-export function getPostBySlug(slug: string): Post | null {
+export function getPostBySlug(slug: string, includeDrafts = false): Post | null {
   try {
-    return parsePostFile(`${slug}.mdx`);
+    const post = parsePostFile(`${slug}.mdx`);
+    if (!includeDrafts && post.draft) {
+      return null;
+    }
+    return post;
   } catch {
     return null;
   }
@@ -83,4 +112,33 @@ export function getPostCounts() {
     gaming: posts.filter((p) => p.category === "gaming").length,
     tech: posts.filter((p) => p.category === "tech").length,
   };
+}
+
+export function getRelatedPosts(current: PostMeta, limit = 3): PostMeta[] {
+  const candidates = getAllPosts().filter((post) => post.slug !== current.slug);
+
+  const scored = candidates.map((post) => {
+    let score = 0;
+    if (post.category === current.category) score += 2;
+    score += post.tags.filter((tag) => current.tags.includes(tag)).length;
+    return { post, score };
+  });
+
+  const related = scored
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return new Date(b.post.date).getTime() - new Date(a.post.date).getTime();
+    })
+    .map(({ post }) => post);
+
+  if (related.length >= limit) {
+    return related.slice(0, limit);
+  }
+
+  const fallback = sortByDate(
+    candidates.filter((post) => !related.some((item) => item.slug === post.slug))
+  );
+
+  return [...related, ...fallback].slice(0, limit);
 }

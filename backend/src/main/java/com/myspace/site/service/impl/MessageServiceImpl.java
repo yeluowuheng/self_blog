@@ -15,6 +15,7 @@ import com.myspace.site.dto.MessageSubmitResponse;
 import com.myspace.site.dto.PageResponse;
 import com.myspace.site.entity.Message;
 import com.myspace.site.mapper.MessageMapper;
+import com.myspace.site.service.MessageNotificationService;
 import com.myspace.site.service.MessageService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,10 +29,16 @@ public class MessageServiceImpl implements MessageService {
 
     private final MessageMapper messageMapper;
     private final RateLimitProperties rateLimitProperties;
+    private final MessageNotificationService messageNotificationService;
 
-    public MessageServiceImpl(MessageMapper messageMapper, RateLimitProperties rateLimitProperties) {
+    public MessageServiceImpl(
+            MessageMapper messageMapper,
+            RateLimitProperties rateLimitProperties,
+            MessageNotificationService messageNotificationService
+    ) {
         this.messageMapper = messageMapper;
         this.rateLimitProperties = rateLimitProperties;
+        this.messageNotificationService = messageNotificationService;
     }
 
     @Override
@@ -58,6 +65,8 @@ public class MessageServiceImpl implements MessageService {
         message.setStatus(MessageStatus.PENDING);
         message.setCreatedAt(LocalDateTime.now());
         messageMapper.insert(message);
+
+        messageNotificationService.notifyPendingMessage(message);
 
         return new MessageSubmitResponse("留言已提交，审核通过后将展示在留言板");
     }

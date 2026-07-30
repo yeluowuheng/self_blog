@@ -8,7 +8,7 @@ export const siteConfig = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   links: {
     github: "https://github.com",
-    email: "156985036@qq.com",
+    email: "1569850369@qq.com",
   },
   interests: ["测试", "单机游戏", "燕云十六声", "Next.js", "Spring Boot"],
 };

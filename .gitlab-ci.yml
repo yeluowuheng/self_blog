@@ -11,6 +11,7 @@
 #   DEPLOY_SSH_PORT      默认 22
 
 stages:
+  - test
   - build
   - deploy
 
@@ -33,8 +34,35 @@ variables:
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
 
+.test-backend-template: &test-backend-template
+  stage: test
+  image: ${DOCKER_MIRROR}/maven:3.9-eclipse-temurin-17-alpine
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+.test-frontend-template: &test-frontend-template
+  stage: test
+  image: ${DOCKER_MIRROR}/node:20-alpine
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+test-backend:
+  <<: *test-backend-template
+  script:
+    - cd backend
+    - mvn -s settings-ci.xml -B test
+
+test-frontend:
+  <<: *test-frontend-template
+  script:
+    - cd frontend
+    - npm ci
+    - npm run lint
+
 build-backend:
   <<: *build-template
+  needs:
+    - test-backend
   script:
     - |
       docker build \
@@ -48,6 +76,8 @@ build-backend:
 
 build-frontend:
   <<: *build-template
+  needs:
+    - test-frontend
   script:
     - |
       docker build \

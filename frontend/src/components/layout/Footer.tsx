@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { siteConfig } from "@/config/site";
 
 export function Footer() {
@@ -8,6 +9,12 @@ export function Footer() {
           © {new Date().getFullYear()} {siteConfig.author} · Built with Next.js
         </p>
         <div className="flex gap-4">
+          <Link href="/feed.xml" className="transition hover:text-amber-400">
+            RSS
+          </Link>
+          <Link href="/series" className="transition hover:text-violet-400">
+            系列
+          </Link>
           <a
             href={siteConfig.links.github}
             target="_blank"
@@ -17,7 +24,7 @@ export function Footer() {
             GitHub
           </a>
           <a
-            href={siteConfig.links.email}
+            href={`mailto:${siteConfig.links.email}`}
             className="transition hover:text-cyan-400"
           >
             联系

@@ -101,7 +101,8 @@ DNS：域名 **A 记录** 指向 VPS IP，防火墙放行 **80、443**。
 ## 四、自动部署流程
 
 ```
-push main → build-backend / build-frontend → push 镜像到 Registry
+push main → test-backend / test-frontend
+          → build-backend / build-frontend → push 镜像到 Registry
           → deploy-production SSH 到 VPS → pull 镜像 → compose up
 ```
 
@@ -146,6 +147,10 @@ curl https://你的域名/api/v1/health
 **pull 401 Unauthorized**
 
 - VPS 上手动测试：`docker login registry.gitlab.com`（用 GitLab Deploy Token 或个人 Access Token）
+
+**首次部署相册功能后 `/album` 报错**
+
+- 老 MySQL 实例不会自动执行新表结构，需在 VPS 上手动运行 `backend/src/main/resources/db/schema.sql` 中 `albums` / `album_photos` 相关 SQL，或重建 MySQL volume（会丢失留言等数据，慎用）。
 
 **站点 502**
 

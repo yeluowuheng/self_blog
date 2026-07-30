@@ -1,6 +1,6 @@
 import { apiPost } from "@/lib/api/client";
 import { apiGetAuth, apiPatchAuth, apiPostAuth, apiPutAuth, apiDeleteAuth } from "@/lib/api/admin-client";
-import type { AdminMessageItem, AdminLoginResult, PageResult, PostViewData } from "@/types/api";
+import type { AdminMessageItem, AdminLoginResult, AlbumDetail, AlbumItem, AdminAlbumInput, PageResult, PostViewData } from "@/types/api";
 
 export type MessageStatus = AdminMessageItem["status"];
 
@@ -53,6 +53,27 @@ export async function fetchAdminStats() {
 
 export async function fetchAdminViews() {
   return apiGetAuth<PostViewData[]>("/admin/views");
+}
+
+export async function fetchAdminAlbums(page = 1, size = 20) {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  return apiGetAuth<PageResult<AlbumItem>>(`/admin/albums?${query}`);
+}
+
+export async function fetchAdminAlbum(id: number) {
+  return apiGetAuth<AlbumDetail>(`/admin/albums/${id}`);
+}
+
+export async function createAdminAlbum(data: AdminAlbumInput) {
+  return apiPostAuth<AlbumDetail, AdminAlbumInput>("/admin/albums", data);
+}
+
+export async function updateAdminAlbum(id: number, data: AdminAlbumInput) {
+  return apiPutAuth<AlbumDetail, AdminAlbumInput>(`/admin/albums/${id}`, data);
+}
+
+export async function deleteAdminAlbum(id: number) {
+  return apiDeleteAuth(`/admin/albums/${id}`);
 }
 
 export interface AdminStatsData {

@@ -5,10 +5,16 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Clock } from "lucide-react";
 import { MDXContent } from "@/components/blog/MDXContent";
 import { CategoryBadge } from "@/components/content/CategoryBadge";
+import { PostJsonLd } from "@/components/content/PostJsonLd";
+import { RelatedPosts } from "@/components/content/RelatedPosts";
+import { SeriesNav } from "@/components/content/SeriesNav";
+import { PostToc } from "@/components/post/PostToc";
 import { PostViewCounter } from "@/components/post/PostViewCounter";
 import { categories } from "@/config/categories";
 import { formatDate } from "@/lib/utils";
-import { getAllSlugs, getPostBySlug } from "@/lib/posts";
+import { getAllSlugs, getPostBySlug, getRelatedPosts } from "@/lib/posts";
+import { getSeriesNavigation } from "@/lib/series";
+import { extractToc } from "@/lib/toc";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -42,9 +48,13 @@ export default async function PostPage({ params }: PageProps) {
   if (!post) notFound();
 
   const categoryMeta = categories[post.category];
+  const relatedPosts = getRelatedPosts(post);
+  const seriesNav = getSeriesNavigation(post);
+  const toc = extractToc(post.content);
 
   return (
     <article>
+      <PostJsonLd post={post} />
       {post.cover && (
         <div className="relative h-56 w-full overflow-hidden md:h-72">
           <Image
@@ -59,7 +69,7 @@ export default async function PostPage({ params }: PageProps) {
         </div>
       )}
 
-      <div className="mx-auto max-w-3xl px-6 py-12 md:py-16">
+      <div className="mx-auto max-w-5xl px-6 py-12 md:py-16">
         <Link
           href={categoryMeta.href}
           className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition hover:text-violet-400"
@@ -68,7 +78,7 @@ export default async function PostPage({ params }: PageProps) {
           返回{categoryMeta.label}
         </Link>
 
-        <header className="mb-10 border-b border-white/5 pb-8">
+        <header className="mx-auto mb-10 max-w-3xl border-b border-white/5 pb-8">
           <div className="flex flex-wrap items-center gap-3">
             <CategoryBadge category={post.category} />
             <time className="text-sm text-muted-foreground">
@@ -96,7 +106,30 @@ export default async function PostPage({ params }: PageProps) {
           </div>
         </header>
 
-        <MDXContent source={post.content} />
+        {seriesNav && (
+          <div className="mx-auto mb-10 max-w-3xl">
+            <SeriesNav
+              name={seriesNav.name}
+              slug={seriesNav.slug}
+              current={seriesNav.current}
+              total={seriesNav.total}
+              prev={seriesNav.prev}
+              next={seriesNav.next}
+            />
+          </div>
+        )}
+
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
+          <div className="min-w-0">
+            <PostToc items={toc} placement="inline" />
+            <div className="mx-auto max-w-3xl">
+              <MDXContent source={post.content} />
+              <RelatedPosts posts={relatedPosts} />
+            </div>
+          </div>
+
+          <PostToc items={toc} placement="sidebar" />
+        </div>
       </div>
     </article>
   );

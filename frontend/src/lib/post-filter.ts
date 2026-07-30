@@ -1,9 +1,10 @@
-import type { PostMeta } from "@/types/post";
+import type { PostCategory, PostMeta } from "@/types/post";
 
 export function filterPosts(
   posts: PostMeta[],
   query: string,
-  selectedTags: string[]
+  selectedTags: string[],
+  selectedCategories: PostCategory[] = []
 ): PostMeta[] {
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -18,7 +19,10 @@ export function filterPosts(
       selectedTags.length === 0 ||
       selectedTags.some((tag) => post.tags.includes(tag));
 
-    return matchesQuery && matchesTags;
+    const matchesCategory =
+      selectedCategories.length === 0 || selectedCategories.includes(post.category);
+
+    return matchesQuery && matchesTags && matchesCategory;
   });
 }
 

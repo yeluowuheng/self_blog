@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Search } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./ThemeToggle";
@@ -9,8 +10,10 @@ import { ThemeToggle } from "./ThemeToggle";
 const navItems = [
   { href: "/", label: "首页" },
   { href: "/life", label: "生活" },
+  { href: "/album", label: "相册" },
   { href: "/gaming", label: "游戏" },
   { href: "/tech", label: "技术" },
+  { href: "/series", label: "系列" },
   { href: "/guestbook", label: "留言" },
   { href: "/about", label: "关于" },
 ];
@@ -46,7 +49,19 @@ export function Header() {
               {item.label}
             </Link>
           ))}
-          <ThemeToggle className="ml-1 shrink-0 sm:ml-2" />
+          <Link
+            href="/search"
+            className={cn(
+              "ml-1 shrink-0 rounded-full p-2 transition sm:ml-2",
+              pathname === "/search"
+                ? "bg-white/10 text-foreground"
+                : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+            )}
+            aria-label="搜索"
+          >
+            <Search className="h-4 w-4" />
+          </Link>
+          <ThemeToggle className="shrink-0" />
         </nav>
       </div>
     </header>

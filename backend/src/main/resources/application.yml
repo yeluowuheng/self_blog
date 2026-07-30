@@ -3,6 +3,17 @@ spring:
     name: myspace-backend
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 server:
   port: ${SERVER_PORT:8080}
@@ -28,3 +39,11 @@ app:
     password: ${ADMIN_PASSWORD:change_me}
     jwt-secret: ${JWT_SECRET:myspace-dev-secret-key-at-least-32-chars!!}
     jwt-expire-hours: ${JWT_EXPIRE_HOURS:24}
+  notify:
+    site-url: ${SITE_URL:http://localhost:3000}
+    telegram:
+      bot-token: ${NOTIFY_TELEGRAM_BOT_TOKEN:}
+      chat-id: ${NOTIFY_TELEGRAM_CHAT_ID:}
+    email:
+      to: ${NOTIFY_EMAIL_TO:}
+      from: ${NOTIFY_EMAIL_FROM:${MAIL_USERNAME:}}

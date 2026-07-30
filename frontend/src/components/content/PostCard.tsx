@@ -51,6 +51,12 @@ export function PostCard({ post, index = 0, variant = "default" }: PostCardProps
                   {(!hasCover || variant === "compact") && (
                     <CategoryBadge category={post.category} />
                   )}
+                  {post.series && (
+                    <span className="rounded-full border border-violet-500/25 bg-violet-500/10 px-2.5 py-0.5 text-xs text-violet-300">
+                      📖 {post.series}
+                      {post.seriesOrder ? ` · ${post.seriesOrder}` : ""}
+                    </span>
+                  )}
                   <time className="text-xs text-muted-foreground">
                     {formatDate(post.date)}
                   </time>

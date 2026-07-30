@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { HeroSection } from "@/components/home/HeroSection";
 import { CategoryNavCards } from "@/components/home/CategoryNavCards";
+import { SeriesHighlight } from "@/components/home/SeriesHighlight";
 import { PostCard } from "@/components/content/PostCard";
 import { getAllPosts, getPostCounts } from "@/lib/posts";
+import { getAllSeries } from "@/lib/series";
 
 export default function HomePage() {
   const counts = getPostCounts();
   const recentPosts = getAllPosts().slice(0, 6);
+  const seriesList = getAllSeries();
 
   return (
     <>
@@ -24,6 +27,8 @@ export default function HomePage() {
         <CategoryNavCards />
       </section>
 
+      <SeriesHighlight seriesList={seriesList} />
+
       {recentPosts.length > 0 && (
         <section className="mx-auto max-w-5xl px-6 pb-20">
           <div className="mb-10 flex items-end justify-between">
@@ -33,6 +38,12 @@ export default function HomePage() {
               </h2>
               <p className="mt-2 text-muted-foreground">生活、游戏、技术混在一起</p>
             </div>
+            <Link
+              href="/posts"
+              className="text-sm text-violet-400 transition hover:text-violet-300"
+            >
+              全部文章 →
+            </Link>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">

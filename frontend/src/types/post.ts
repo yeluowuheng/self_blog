@@ -9,6 +9,9 @@ export interface PostMeta {
   category: PostCategory;
   cover?: string;
   readingTime: string;
+  draft?: boolean;
+  series?: string;
+  seriesOrder?: number;
 }
 
 export interface Post extends PostMeta {

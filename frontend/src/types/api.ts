@@ -36,6 +36,45 @@ export interface PostViewData {
   viewCount: number;
 }
 
+export interface AlbumPhotoItem {
+  id: number;
+  imageUrl: string;
+  caption: string | null;
+  sortOrder: number;
+}
+
+export interface AlbumItem {
+  id: number;
+  title: string;
+  description: string | null;
+  coverUrl: string;
+  location: string | null;
+  takenAt: string | null;
+  sortOrder: number;
+  createdAt: string;
+  photoCount: number;
+}
+
+export interface AlbumDetail extends Omit<AlbumItem, "photoCount"> {
+  photos: AlbumPhotoItem[];
+}
+
+export interface AlbumPhotoInput {
+  imageUrl: string;
+  caption?: string;
+  sortOrder?: number;
+}
+
+export interface AdminAlbumInput {
+  title: string;
+  description?: string;
+  coverUrl: string;
+  location?: string;
+  takenAt?: string;
+  sortOrder?: number;
+  photos?: AlbumPhotoInput[];
+}
+
 export class ApiError extends Error {
   code: number;
 

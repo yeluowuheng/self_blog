@@ -37,6 +37,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/messages").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/messages").permitAll()
                         .requestMatchers("/api/v1/posts/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/albums").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/albums/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/admin/login").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().permitAll())

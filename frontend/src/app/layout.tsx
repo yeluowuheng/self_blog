@@ -32,6 +32,11 @@ export const metadata: Metadata = {
     locale: "zh_CN",
     type: "website",
   },
+  alternates: {
+    types: {
+      "application/rss+xml": `${siteConfig.url}/feed.xml`,
+    },
+  },
 };
 
 export default function RootLayout({

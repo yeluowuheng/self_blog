@@ -7,6 +7,7 @@ import {
   MessageSquare,
   FileText,
   ImagePlus,
+  Images,
   LogOut,
   ArrowLeft,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const navItems = [
   { href: "/admin", label: "概览", icon: LayoutDashboard, exact: true },
   { href: "/admin/messages", label: "留言管理", icon: MessageSquare },
   { href: "/admin/posts", label: "文章列表", icon: FileText },
+  { href: "/admin/albums", label: "相册管理", icon: Images },
   { href: "/admin/upload", label: "图片上传", icon: ImagePlus },
 ];
 

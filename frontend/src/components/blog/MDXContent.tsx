@@ -1,6 +1,7 @@
 import { compileMDX } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import rehypePrettyCode from "rehype-pretty-code";
+import { mdxHeadingComponents } from "@/components/blog/mdx-heading-components";
 import { cn } from "@/lib/utils";
 
 interface MDXContentProps {
@@ -36,6 +37,7 @@ export async function MDXContent({ source }: MDXContentProps) {
     source,
     components: {
       img: PostImage,
+      ...mdxHeadingComponents,
     },
     options: {
       mdxOptions: {

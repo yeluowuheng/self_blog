@@ -29,7 +29,15 @@
 ## 功能
 
 - 生活 / 游戏 / 技术 三个内容分区（MDX）
+- 生活相册（Spring Boot + MySQL，`/album`）
+- 全站搜索（`/search`，按分区与标签筛选）
+- 全部文章归档（`/posts`）与相关推荐
+- 系列文章（`/series`，MDX 里 `series` + `seriesOrder`）
+- 文章目录 TOC（自动提取 ## / ### 标题）
+- RSS 订阅（`/feed.xml`）
+- 文章草稿（frontmatter `draft: true` 不公开）
 - 留言板（Spring Boot + MySQL，**审核后公开**）
+- 新留言通知（Telegram / 邮件，可选配置）
 - 后台留言审核（`/admin/login` → `/admin/messages`）
 - 文章浏览量统计（防刷：同 IP 24h 内只计 1 次）
 - 留言防刷：同 IP 每小时最多 3 条
@@ -101,6 +109,9 @@ summary: "摘要"
 category: life    # life | gaming | tech
 tags: ["标签"]
 cover: "/covers/xxx.svg"   # 可选
+draft: false               # true 时不公开（列表/搜索/RSS 均隐藏）
+series: "建站日记"          # 可选，系列名称
+seriesOrder: 1             # 可选，系列内排序（越小越靠前）
 ---
 
 正文...
@@ -119,8 +130,11 @@ cover: "/covers/xxx.svg"   # 可选
 | GET | `/api/v1/admin/messages?status=PENDING` | 审核列表（需 JWT） |
 | PATCH | `/api/v1/admin/messages/{id}/approve` | 通过留言 |
 | PATCH | `/api/v1/admin/messages/{id}/reject` | 拒绝留言 |
+| GET | `/api/v1/albums?page=1&size=12` | 公开相册列表 |
+| GET | `/api/v1/albums/{id}` | 相册详情（含照片） |
 | GET | `/api/v1/posts/{slug}/views` | 查询浏览量 |
 | POST | `/api/v1/posts/{slug}/views` | 浏览量 +1 |
+| GET/POST/PUT/DELETE | `/api/v1/admin/albums` | 相册管理（需 JWT） |
 
 统一响应：`{ "code": 0, "message": "ok", "data": ... }`
 
@@ -153,9 +167,71 @@ self_blog/
 
 > 部署前务必修改 `ADMIN_PASSWORD` 和 `JWT_SECRET`（至少 32 字符）。
 
+## 留言通知（可选）
+
+有人提交留言后，后端会异步推送通知，**不影响留言提交**。支持 **Telegram** 或 **邮件**，配哪个用哪个。
+
+### 方式一：Telegram（推荐）
+
+1. 在 Telegram 找 [@BotFather](https://t.me/BotFather)，发送 `/newbot` 创建机器人，拿到 **Bot Token**
+2. 给你的机器人发一条消息
+3. 浏览器访问 `https://api.telegram.org/bot<你的Token>/getUpdates`，找到 `"chat":{"id":123456789}` 即为 **Chat ID**
+4. 在服务器 `.env` 添加：
+
+```bash
+NOTIFY_TELEGRAM_BOT_TOKEN=123456789:ABCdefGHI...
+NOTIFY_TELEGRAM_CHAT_ID=123456789
+```
+
+5. 重新部署：`docker compose up -d`
+
+### 方式二：邮件（QQ 邮箱）
+
+在服务器 `.env` 中配置（**授权码不要提交到 Git**）：
+
+```bash
+NOTIFY_EMAIL_TO=1569850369@qq.com
+NOTIFY_EMAIL_FROM=1569850369@qq.com
+MAIL_HOST=smtp.qq.com
+MAIL_PORT=587
+MAIL_USERNAME=1569850369@qq.com
+MAIL_PASSWORD=你的QQ邮箱SMTP授权码
+```
+
+获取授权码：登录 [QQ 邮箱网页版](https://mail.qq.com) → **设置 → 账户** → 开启 **POP3/SMTP** → 点击 **生成授权码**（16 位，不是 QQ 登录密码）。
+
+通知内容包含：昵称、留言正文、提交时间、后台审核链接（`SITE_URL/admin/messages`）。
+
+## 自动化测试
+
+### 后端（Spring Boot + H2）
+
+```bash
+cd backend
+mvn test
+```
+
+覆盖：健康检查、留言提交/审核、管理员登录与鉴权、浏览量防刷、相册 CRUD。
+
+测试配置：`src/test/resources/application-test.yml`（独立 H2 内存库，不影响开发/生产）。
+
+### 前端
+
+```bash
+cd frontend
+npm run lint
+```
+
+### CI
+
+GitLab CI 在 `main` 分支 push 时会自动运行 `test-backend` 和 `test-frontend`，通过后才构建 Docker 镜像。
+
 ## 后续可扩展
 
-- [ ] 相册模块（生活照片，`/api/v1/albums`）
+- [x] 相册模块（生活照片，`/api/v1/albums`）
+- [x] 全站搜索（`/search`）
+- [x] 留言通知（Telegram / 邮件）
+- [x] 自动化测试（后端 API + 前端 lint，见 CI）
 - [ ] Redis 缓存热门文章浏览量
 - [x] GitLab CI 自动部署（见 docs/DEPLOY-GITLAB.md）
 - [ ] 评论回复、点赞
