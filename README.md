@@ -119,6 +119,21 @@ pytest -v
 
 **CI 自动执行**：push 到 `main` 时，GitLab 会跑 `test-api-python` job（启动 test 配置后端 + `pytest -v`），失败则不会 build/deploy，无需手测。
 
+## UI 自动化（Playwright + pytest）
+
+独立目录 **`e2e-tests/`**，用 **Playwright** 开真实浏览器测前端页面与联调：
+
+```powershell
+# 终端 1：后端 + 终端 2：npm run dev（见 api-tests 说明）
+cd e2e-tests
+py -3 -m pip install -r requirements.txt
+playwright install chromium
+copy env.example .env   # 本地 dev 时 ADMIN_PASSWORD=change_me
+pytest -v
+```
+
+详见 **[e2e-tests/README.md](e2e-tests/README.md)**。CI job **`test-e2e-ui`** 会自动 build 前端并跑 `-m smoke`。
+
 ## 写内容
 
 `frontend/content/posts/*.mdx`：

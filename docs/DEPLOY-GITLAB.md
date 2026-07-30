@@ -115,7 +115,8 @@ powershell -File scripts/encode-deploy-key.ps1
 
 ```
 push main → test-backend（Java 集成测试）
-          → test-api-python（pytest 接口冒烟，自动起 H2 后端）
+          → test-api-python（pytest 接口冒烟）
+          → test-e2e-ui（Playwright UI 冒烟）
           → test-frontend（lint）
           → build-backend / build-frontend → push 镜像
           → deploy-production
