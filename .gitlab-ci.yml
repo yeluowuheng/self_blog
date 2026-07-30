@@ -91,14 +91,16 @@ build-frontend:
 
 deploy-production:
   stage: deploy
-  image: alpine:3.20
+  image: docker:24-cli
+  services:
+    - docker:24-dind
   needs:
     - build-backend
     - build-frontend
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
   before_script:
-    - apk add --no-cache openssh-client
+    - apk add --no-cache openssh-client gzip
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - eval "$(ssh-agent -s)"
     - |
@@ -119,20 +121,33 @@ deploy-production:
       ssh-keygen -y -f "$KEY_FILE" > /dev/null || { echo "ERROR: ssh-keygen cannot read key (check BASE64 or regenerate key)"; exit 1; }
       ssh-add "$KEY_FILE"
     - ssh-keyscan -p "${DEPLOY_SSH_PORT:-22}" "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker pull "$REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA"
+    - docker pull "$REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA"
   script:
     - |
       ssh -p "${DEPLOY_SSH_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<REMOTE
       set -e
       cd "$DEPLOY_PATH"
-      # VPS 上若是 HTTPS remote，非交互环境无法输入账号；用 CI Job Token 拉代码
       git remote set-url origin "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
       git fetch origin main
       git reset --hard origin/main
-      echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+      REMOTE
+    - |
+      echo "Streaming backend/frontend images to VPS (avoid VPS->Registry unstable network)..."
+      docker save \
+        "$REGISTRY_IMAGE/backend:$CI_COMMIT_SHORT_SHA" \
+        "$REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA" \
+        | gzip -1 \
+        | ssh -p "${DEPLOY_SSH_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" 'gunzip | docker load'
+    - |
+      ssh -p "${DEPLOY_SSH_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<REMOTE
+      set -e
+      cd "$DEPLOY_PATH"
       set -a && source .env && set +a
       export REGISTRY_IMAGE="$CI_REGISTRY_IMAGE"
       export IMAGE_TAG="$CI_COMMIT_SHORT_SHA"
-      docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
+      docker compose -f docker-compose.yml -f docker-compose.prod.yml pull mysql caddy
       docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build --remove-orphans
       docker image prune -f
       echo "Deployed tag: \$IMAGE_TAG"

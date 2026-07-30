@@ -152,6 +152,13 @@ curl https://你的域名/api/v1/health
 - 确认项目 **Settings → CI/CD → Runners** 有可用 Shared Runner
 - `docker:dind` 服务需 GitLab 支持（GitLab.com 默认支持）
 
+**deploy 失败 `connection reset by peer` / `failed to fetch oauth token`**
+
+- 原因：VPS 直连极狐 Registry 拉 frontend 大镜像时网络不稳定。
+- 新版 CI 改为在 **Runner 上 pull**，再通过 SSH **流式 `docker save | docker load`** 传到 VPS，不再让 VPS 拉私有镜像。
+- VPS 只需拉 Docker Hub 上的 `mysql`、`caddy`（体积小，一般稳定）。
+- 若仍失败，把 `Streaming backend/frontend images` 之后的日志发出来。
+
 **deploy 失败 `could not read Username for 'https://jihulab.com'`**
 
 - 原因：VPS 上仓库 remote 是 HTTPS，CI 非交互执行 `git fetch` 无法输入账号。
