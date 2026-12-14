@@ -14,6 +14,7 @@ import { isAdminLoggedIn } from "@/lib/admin-auth";
 import type { AdminAlbumInput, AlbumItem, AlbumPhotoInput } from "@/types/api";
 import { ApiError } from "@/types/api";
 import { GlowCard } from "@/components/effects/GlowCard";
+import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import { formatDate } from "@/lib/utils";
 
 const inputClass =
@@ -281,12 +282,10 @@ export function AdminAlbumPanel() {
               </div>
               <div>
                 <label className="mb-1.5 block text-sm text-muted-foreground">封面地址 *</label>
-                <input
-                  className={inputClass}
+                <ImageUploadField
                   value={form.coverUrl}
-                  onChange={(e) => setForm({ ...form, coverUrl: e.target.value })}
+                  onChange={(coverUrl) => setForm({ ...form, coverUrl })}
                   placeholder="/uploads/xxx.jpg"
-                  required
                 />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -345,10 +344,10 @@ export function AdminAlbumPanel() {
                           </button>
                         )}
                       </div>
-                      <input
-                        className={inputClass + " mb-2"}
+                      <ImageUploadField
+                        className="mb-2"
                         value={photo.imageUrl}
-                        onChange={(e) => updatePhoto(index, "imageUrl", e.target.value)}
+                        onChange={(imageUrl) => updatePhoto(index, "imageUrl", imageUrl)}
                         placeholder="图片地址 /uploads/xxx.jpg"
                       />
                       <input
