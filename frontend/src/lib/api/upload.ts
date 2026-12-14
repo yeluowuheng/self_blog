@@ -31,3 +31,26 @@ export async function uploadAdminImage(file: File): Promise<UploadedImage> {
 
   return json.data;
 }
+
+/** 删除相册后清理其图片：仅删除没有被 MDX 文章或其它相册引用的文件 */
+export async function purgeUnusedImages(urls: string[]): Promise<{ deleted: string[]; kept: string[] }> {
+  const token = getAdminToken();
+  const response = await fetch("/api/admin/uploads/purge", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ urls }),
+  });
+
+  const json = (await response.json().catch(() => null)) as
+    | { code?: number; message?: string; data?: { deleted: string[]; kept: string[] } }
+    | null;
+
+  if (!response.ok || json?.code !== 0 || !json.data) {
+    throw new ApiError(json?.code ?? response.status, json?.message ?? "清理图片失败");
+  }
+
+  return json.data;
+}

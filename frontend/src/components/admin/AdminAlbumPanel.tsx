@@ -16,6 +16,7 @@ import { ApiError } from "@/types/api";
 import { GlowCard } from "@/components/effects/GlowCard";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { purgeUnusedImages } from "@/lib/api/upload";
 import { formatDate } from "@/lib/utils";
 
 const inputClass =
@@ -50,6 +51,7 @@ export function AdminAlbumPanel() {
   const [pendingDelete, setPendingDelete] = useState<AlbumItem | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [pendingPhotoRemoval, setPendingPhotoRemoval] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     if (!isAdminLoggedIn()) {
@@ -138,10 +140,17 @@ export function AdminAlbumPanel() {
   }
 
   function removePhoto(index: number) {
+    setPendingPhotoRemoval(index);
+  }
+
+  function confirmRemovePhoto() {
+    if (pendingPhotoRemoval === null) return;
+    const index = pendingPhotoRemoval;
     setForm((prev) => ({
       ...prev,
       photos: (prev.photos ?? []).filter((_, i) => i !== index),
     }));
+    setPendingPhotoRemoval(null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -179,12 +188,24 @@ export function AdminAlbumPanel() {
 
   async function confirmDelete() {
     if (!pendingDelete) return;
+    const id = pendingDelete.id;
     setDeleteBusy(true);
     setDeleteError(null);
     try {
-      await deleteAdminAlbum(pendingDelete.id);
+      const detail = await fetchAdminAlbum(id).catch(() => null);
+      await deleteAdminAlbum(id);
       setPendingDelete(null);
       await load();
+
+      // 数据库记录删干净后，再清理不再被引用的图片文件
+      if (detail) {
+        const urls = [detail.coverUrl, ...detail.photos.map((p) => p.imageUrl)].filter(
+          (url): url is string => Boolean(url && url.startsWith("/uploads/"))
+        );
+        if (urls.length > 0) {
+          await purgeUnusedImages(urls).catch(() => undefined);
+        }
+      }
     } catch (err) {
       setDeleteError(err instanceof ApiError ? err.message : "删除失败");
     } finally {
@@ -400,7 +421,7 @@ export function AdminAlbumPanel() {
         title="删除相册"
         description={
           pendingDelete
-            ? `确定删除相册「${pendingDelete.title}」吗？相册内的照片记录会一起删除（图片文件仍保留在服务器上）。`
+            ? `确定删除相册「${pendingDelete.title}」吗？相册及其照片记录会从数据库删除，不再被其它相册或文章引用的图片文件也会一并清理。此操作不可恢复。`
             : undefined
         }
         busy={deleteBusy}
@@ -409,6 +430,19 @@ export function AdminAlbumPanel() {
           if (!deleteBusy) setPendingDelete(null);
         }}
         onConfirm={confirmDelete}
+      />
+
+      <ConfirmDialog
+        open={pendingPhotoRemoval !== null}
+        title="移除照片"
+        description={
+          pendingPhotoRemoval !== null
+            ? `确定移除第 ${pendingPhotoRemoval + 1} 张照片吗？保存相册后才会真正生效。`
+            : undefined
+        }
+        confirmText="移除"
+        onCancel={() => setPendingPhotoRemoval(null)}
+        onConfirm={confirmRemovePhoto}
       />
     </div>
   );
