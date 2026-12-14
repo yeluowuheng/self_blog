@@ -61,6 +61,33 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-direct.ps1 -Rollback
 
 > 原 GitLab CI 流程（`.gitlab-ci.yml`、`docs/DEPLOY-GITLAB.md`）已停用，仅保留作参考。
 
+### 备份（每天 03:30 自动跑）
+
+服务器上 `scripts/vps-backup.sh` 会把数据库和上传图片打包到 `/opt/backup`，保留 7 天：
+
+```bash
+cd /opt/myspace
+bash scripts/vps-backup.sh            # 手动跑一次
+ls -lh /opt/backup                     # mysql-*.sql.gz / uploads-*.tar.gz
+cat /var/log/myspace-backup.log        # 定时任务日志
+```
+
+恢复数据库（**会覆盖现有数据**，先停后端更稳妥）：
+
+```bash
+cd /opt/myspace
+set -a; source .env; set +a
+zcat /opt/backup/mysql-<时间戳>.sql.gz | docker compose exec -T mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" myspace
+docker compose restart backend
+```
+
+恢复图片：
+
+```bash
+docker run --rm -i -v myspace_uploads_data:/data -v /opt/backup:/backup alpine \
+  sh -c 'tar xzf /backup/uploads-<时间戳>.tar.gz -C /data'
+```
+
 ## 快速部署（VPS + GitLab，历史方案）
 
 **推荐**：GitLab CI 构建镜像，VPS 只拉取运行（适合 4G 内存）。
@@ -136,7 +163,7 @@ pytest -v
 
 详见 **[api-tests/README.md](api-tests/README.md)**。Java 集成测试仍在 `backend/src/test`（`mvn test`）。
 
-**CI 自动执行**：push 到 `main` 时，GitLab 会跑 `test-api-python` job（启动 test 配置后端 + `pytest -v`），失败则不会 build/deploy，无需手测。
+这两套测试目前只在本地跑（`pytest -v`）；GitHub Actions 只做 lint / 构建 / 后端单元测试，见下方「自动化测试」。
 
 ## UI 自动化（Playwright + pytest）
 
@@ -151,7 +178,7 @@ copy env.example .env   # 本地 dev 时 ADMIN_PASSWORD=change_me
 pytest -v
 ```
 
-详见 **[e2e-tests/README.md](e2e-tests/README.md)**。CI job **`test-e2e-ui`** 会自动 build 前端并跑 `-m smoke`。
+详见 **[e2e-tests/README.md](e2e-tests/README.md)**。UI 测试只在本地跑（需要装浏览器），未纳入 GitHub Actions。
 
 ## 写内容
 
@@ -295,16 +322,24 @@ npm run lint
 
 ### CI
 
-GitLab CI 在 `main` 分支 push 时会自动运行 `test-backend` 和 `test-frontend`，通过后才构建 Docker 镜像。
+GitHub Actions（`.github/workflows/ci.yml`）在 push / PR 到 `main` 时运行两个 job：
+
+| job | 内容 |
+|-----|------|
+| `frontend (lint + build)` | `npm ci` → `npm run lint` → `npm run build` |
+| `backend (mvn test)` | `mvn -B test`（H2 内存库） |
+
+部署不经过 CI：代码推上去后，本地跑 `scripts/deploy-direct.ps1` 发布（见「本地一键发布」）。
 
 ## 后续可扩展
 
 - [x] 相册模块（生活照片，`/api/v1/albums`）
 - [x] 全站搜索（`/search`）
-- [x] 留言通知（Telegram / 邮件）
+- [ ] 留言通知（Telegram / 邮件）—— 代码已就绪，服务器 `.env` 还没配
 - [x] 自动化测试（后端 API + 前端 lint，见 CI）
 - [ ] Redis 缓存热门文章浏览量
-- [x] GitLab CI 自动部署（见 docs/DEPLOY-GITLAB.md）
+- [x] 每日自动备份（数据库 + 上传图片，见「备份」）
+- [x] 本地一键发布脚本（`scripts/deploy-direct.ps1`）
 - [ ] 评论回复、点赞
 
 ## License

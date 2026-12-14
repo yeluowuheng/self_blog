@@ -258,6 +258,11 @@ sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$TAG|" .env
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-build --no-deps frontend caddy
 echo "== containers =="
 docker compose ps --format '{{.Name}} {{.Status}}'
+CADDY_CID=$(docker compose -f docker-compose.yml -f docker-compose.prod.yml ps -q caddy || true)
+if [ -n "$CADDY_CID" ]; then
+  echo "== reloading caddy (Caddyfile is bind-mounted, reload picks up changes) =="
+  docker exec "$CADDY_CID" caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile < /dev/null 2>&1 | tail -2 || echo "WARN: caddy reload failed (old config kept); check Caddyfile"
+fi
 rm -rf "$DIR" /tmp/selfblog-deploy-__STAMP__.tar.gz
 echo "Deployed frontend tag: $TAG (previous: $PREV)"
 '@
