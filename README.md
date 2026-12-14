@@ -42,7 +42,26 @@
 - 文章浏览量统计（防刷：同 IP 24h 内只计 1 次）
 - 留言防刷：同 IP 每小时最多 3 条
 
-## 快速部署（VPS + GitLab）
+## 本地一键发布（不依赖 CI）
+
+代码托管在 GitHub（`origin`）。日常更新用 `scripts/deploy-direct.ps1`：本地构建 → 打包上传 → 服务器组装镜像并重建容器。服务器不需要 Node，也不需要 CI。
+
+```powershell
+# 本地构建 + 发布（默认连 root@42.193.223.44:/opt/myspace）
+powershell -ExecutionPolicy Bypass -File scripts\deploy-direct.ps1
+
+# 跳过构建，只发布现有 .next 产物
+powershell -ExecutionPolicy Bypass -File scripts\deploy-direct.ps1 -SkipBuild
+
+# 回滚到上一个发布版本（再执行一次可切回来）
+powershell -ExecutionPolicy Bypass -File scripts\deploy-direct.ps1 -Rollback
+```
+
+可选参数：`-Server`、`-User`、`-DeployPath`、`-KeyPath`（默认 `~/.ssh/jihulab_deploy`）、`-SiteUrl`（默认 `https://www.sunnykun.fun`）。每次发布会把线上的 `Caddyfile`、`docker-compose.yml`、`.env` 备份成 `*.bak-<时间戳>`，并把旧镜像标签记录在 `.deploy-prev-tag`。
+
+> 原 GitLab CI 流程（`.gitlab-ci.yml`、`docs/DEPLOY-GITLAB.md`）已停用，仅保留作参考。
+
+## 快速部署（VPS + GitLab，历史方案）
 
 **推荐**：GitLab CI 构建镜像，VPS 只拉取运行（适合 4G 内存）。
 

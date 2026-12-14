@@ -3,7 +3,8 @@
 	@offcanonical not host {$CANONICAL_HOST:localhost}
 	redir @offcanonical https://{$CANONICAL_HOST:localhost}{http.request.uri} permanent
 
-	handle /api/* {
+	# 只把后端 API（/api/v1/*）转给 Spring Boot；/api/admin/upload 等 Next 路由仍由 frontend 处理
+	handle /api/v1/* {
 		reverse_proxy backend:8080
 	}
 
