@@ -15,6 +15,7 @@ import type { AdminAlbumInput, AlbumItem, AlbumPhotoInput } from "@/types/api";
 import { ApiError } from "@/types/api";
 import { GlowCard } from "@/components/effects/GlowCard";
 import { ImageUploadField } from "@/components/admin/ImageUploadField";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { formatDate } from "@/lib/utils";
 
 const inputClass =
@@ -46,6 +47,9 @@ export function AdminAlbumPanel() {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [actionId, setActionId] = useState<number | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<AlbumItem | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!isAdminLoggedIn()) {
@@ -168,16 +172,23 @@ export function AdminAlbumPanel() {
     }
   }
 
-  async function handleDelete(id: number) {
-    if (!confirm("确定删除这个相册吗？")) return;
-    setActionId(id);
+  function handleDelete(album: AlbumItem) {
+    setDeleteError(null);
+    setPendingDelete(album);
+  }
+
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
-      await deleteAdminAlbum(id);
+      await deleteAdminAlbum(pendingDelete.id);
+      setPendingDelete(null);
       await load();
-    } catch {
-      setError("删除失败");
+    } catch (err) {
+      setDeleteError(err instanceof ApiError ? err.message : "删除失败");
     } finally {
-      setActionId(null);
+      setDeleteBusy(false);
     }
   }
 
@@ -239,7 +250,7 @@ export function AdminAlbumPanel() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDelete(album.id)}
+                  onClick={() => handleDelete(album)}
                   disabled={actionId === album.id}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/25 px-3 py-2 text-sm text-red-400 transition hover:bg-red-500/10"
                 >
@@ -383,6 +394,22 @@ export function AdminAlbumPanel() {
           </GlowCard>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="删除相册"
+        description={
+          pendingDelete
+            ? `确定删除相册「${pendingDelete.title}」吗？相册内的照片记录会一起删除（图片文件仍保留在服务器上）。`
+            : undefined
+        }
+        busy={deleteBusy}
+        error={deleteError}
+        onCancel={() => {
+          if (!deleteBusy) setPendingDelete(null);
+        }}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

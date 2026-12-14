@@ -16,6 +16,7 @@ import { isAdminLoggedIn } from "@/lib/admin-auth";
 import type { AdminMessageItem } from "@/types/api";
 import { ApiError } from "@/types/api";
 import { GlowCard } from "@/components/effects/GlowCard";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { formatDate, cn } from "@/lib/utils";
 
 type FilterStatus = "PENDING" | "APPROVED" | "REJECTED" | "ALL";
@@ -54,6 +55,9 @@ export function AdminMessagePanel() {
   const [form, setForm] = useState<AdminMessageInput>(emptyForm);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<AdminMessageItem | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!isAdminLoggedIn()) {
@@ -156,18 +160,24 @@ export function AdminMessagePanel() {
     }
   }
 
-  async function handleDelete(id: number) {
-    if (!window.confirm("确定删除这条留言？此操作不可恢复。")) return;
+  function handleDelete(msg: AdminMessageItem) {
+    setDeleteError(null);
+    setPendingDelete(msg);
+  }
 
-    setActionId(id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
     try {
-      await deleteAdminMessage(id);
-      if (editing?.id === id) closeForm();
+      await deleteAdminMessage(pendingDelete.id);
+      if (editing?.id === pendingDelete.id) closeForm();
+      setPendingDelete(null);
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "删除失败");
+      setDeleteError(err instanceof ApiError ? err.message : "删除失败");
     } finally {
-      setActionId(null);
+      setDeleteBusy(false);
     }
   }
 
@@ -365,7 +375,7 @@ export function AdminMessagePanel() {
                 <button
                   type="button"
                   disabled={actionId === msg.id}
-                  onClick={() => handleDelete(msg.id)}
+                  onClick={() => handleDelete(msg)}
                   className="inline-flex items-center gap-1 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-1.5 text-xs text-red-300 transition hover:bg-red-500/15 disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -379,6 +389,22 @@ export function AdminMessagePanel() {
           </GlowCard>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="删除留言"
+        description={
+          pendingDelete
+            ? `确定删除「${pendingDelete.nickname}」的这条留言吗？此操作不可恢复。`
+            : undefined
+        }
+        busy={deleteBusy}
+        error={deleteError}
+        onCancel={() => {
+          if (!deleteBusy) setPendingDelete(null);
+        }}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
