@@ -149,6 +149,7 @@ build-frontend:
       docker build \
         --build-arg NODE_IMAGE=$DOCKER_MIRROR/node:20-alpine \
         --build-arg NEXT_PUBLIC_API_BASE_URL= \
+        --build-arg NEXT_PUBLIC_SITE_URL="${SITE_URL:-}" \
         -t "$REGISTRY_IMAGE/frontend:$CI_COMMIT_SHORT_SHA" \
         -t "$REGISTRY_IMAGE/frontend:latest" \
         ./frontend

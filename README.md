@@ -195,6 +195,21 @@ self_blog/
 └── .env.example
 ```
 
+## 数据库结构升级（老部署补表）
+
+`backend/src/main/resources/db/schema.sql` 只在 MySQL 数据卷**第一次初始化**时执行，之后新增的表不会被自动创建（典型表现：`/api/v1/albums` 返回 500、`/album` 页面一直加载失败）。
+
+补齐相册表（可重复执行，不会清空已有数据）：
+
+```bash
+cd /opt/myspace
+set -a; source .env; set +a
+docker compose exec -T mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" myspace < scripts/fix-albums.sql
+docker compose restart backend
+```
+
+验证：`curl -s https://你的域名/api/v1/albums?page=1&size=3`
+
 ## 后台留言审核
 
 1. 访问 `https://你的域名/admin/login`

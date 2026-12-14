@@ -1,4 +1,8 @@
 {$SITE_DOMAIN:localhost} {
+	# 非规范域名（例如裸域 sunnykun.fun）301 到规范域名，保证对外只有一套 URL
+	@offcanonical not host {$CANONICAL_HOST:localhost}
+	redir @offcanonical https://{$CANONICAL_HOST:localhost}{http.request.uri} permanent
+
 	handle /api/* {
 		reverse_proxy backend:8080
 	}

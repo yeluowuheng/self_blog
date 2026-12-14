@@ -64,6 +64,7 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_BASE_URL: ""
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost}
     restart: unless-stopped
     mem_limit: ${FRONTEND_MEM_LIMIT:-384m}
     environment:
@@ -95,6 +96,7 @@ services:
       - caddy_config:/config
     environment:
       SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+      CANONICAL_HOST: ${CANONICAL_HOST:-localhost}
     depends_on:
       - frontend
       - backend

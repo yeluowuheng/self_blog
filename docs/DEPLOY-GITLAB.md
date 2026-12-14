@@ -71,8 +71,9 @@ nano .env
 
 | 变量 | 说明 |
 |------|------|
-| `SITE_DOMAIN` | `blog.example.com` |
-| `SITE_URL` | `https://blog.example.com` |
+| `SITE_DOMAIN` | `www.blog.example.com, blog.example.com`（Caddy 为列出的每个域名签证书，裸域也要写） |
+| `CANONICAL_HOST` | `www.blog.example.com`（裸域等其它域名会 301 到这里） |
+| `SITE_URL` | `https://www.blog.example.com`（不带结尾斜杠，写进 sitemap / RSS / OG） |
 | `MYSQL_ROOT_PASSWORD` | 强密码 |
 | `ADMIN_PASSWORD` | 后台登录密码 |
 | `JWT_SECRET` | 至少 32 位随机字符串（前后端必须一致） |
@@ -194,7 +195,16 @@ curl https://你的域名/api/v1/health
 
 **首次部署相册功能后 `/album` 报错**
 
-- 老 MySQL 实例不会自动执行新表结构，需在 VPS 上手动运行 `backend/src/main/resources/db/schema.sql` 中 `albums` / `album_photos` 相关 SQL，或重建 MySQL volume（会丢失留言等数据，慎用）。
+- 老 MySQL 实例不会自动执行新表结构（`schema.sql` 只在数据卷首次初始化时运行）。执行 `scripts/fix-albums.sql` 即可补齐 `albums` / `album_photos`，可重复执行且不清空数据：
+
+  ```bash
+  cd /opt/myspace
+  set -a; source .env; set +a
+  docker compose exec -T mysql mysql -uroot -p"$MYSQL_ROOT_PASSWORD" myspace < scripts/fix-albums.sql
+  docker compose restart backend
+  ```
+
+- 实在不行再重建 MySQL volume（会丢失留言等数据，慎用）。
 
 **站点 502**
 
