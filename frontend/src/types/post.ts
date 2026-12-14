@@ -12,6 +12,8 @@ export interface PostMeta {
   draft?: boolean;
   series?: string;
   seriesOrder?: number;
+  /** 仅搜索页需要：正文原文（列表页不传，避免体积膨胀） */
+  content?: string;
 }
 
 export interface Post extends PostMeta {

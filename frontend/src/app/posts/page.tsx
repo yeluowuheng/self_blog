@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuroraBackground } from "@/components/effects/AuroraBackground";
 import { GlobalSearch } from "@/components/search/GlobalSearch";
-import { getAllPosts, getAllTags, getPostCounts } from "@/lib/posts";
+import { getAllPostsWithContent, getAllTags, getPostCounts } from "@/lib/posts";
 import { getAllSeries } from "@/lib/series";
 
 export const metadata: Metadata = {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function PostsArchivePage() {
-  const posts = getAllPosts();
+  const posts = getAllPostsWithContent();
   const tags = getAllTags();
   const counts = getPostCounts();
   const seriesList = getAllSeries();

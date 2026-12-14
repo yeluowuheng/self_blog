@@ -30,11 +30,12 @@
 
 - 生活 / 游戏 / 技术 三个内容分区（MDX）
 - 生活相册（Spring Boot + MySQL，`/album`）
-- 全站搜索（`/search`，按分区与标签筛选）
+- 全站搜索（`/search`，支持标题 / 摘要 / 标签 / **正文**，可按分区与标签筛选）
 - 全部文章归档（`/posts`）与相关推荐
 - 系列文章（`/series`，MDX 里 `series` + `seriesOrder`）
 - 文章目录 TOC（自动提取 ## / ### 标题）
-- RSS 订阅（`/feed.xml`）
+- RSS 订阅（`/feed.xml`，**全文输出**）
+- 移动端汉堡菜单、默认分享图（`public/og.png`，1200×630）
 - 文章草稿（frontmatter `draft: true` 不公开）
 - 留言板（Spring Boot + MySQL，**审核后公开**）
 - 新留言通知（Telegram / 邮件，可选配置）

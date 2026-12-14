@@ -9,11 +9,11 @@ export function filterPosts(
   const normalizedQuery = query.trim().toLowerCase();
 
   return posts.filter((post) => {
-    const matchesQuery =
-      !normalizedQuery ||
-      post.title.toLowerCase().includes(normalizedQuery) ||
-      post.summary.toLowerCase().includes(normalizedQuery) ||
-      post.tags.some((tag) => tag.toLowerCase().includes(normalizedQuery));
+    // 标题、摘要、标签、正文（正文只有搜索页会传入）都参与匹配
+    const haystack = [post.title, post.summary, post.content ?? "", ...post.tags]
+      .join("\n")
+      .toLowerCase();
+    const matchesQuery = !normalizedQuery || haystack.includes(normalizedQuery);
 
     const matchesTags =
       selectedTags.length === 0 ||

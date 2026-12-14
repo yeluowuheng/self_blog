@@ -74,6 +74,24 @@ export function getAllPosts(includeDrafts = false): PostMeta[] {
   return sortByDate(visible);
 }
 
+/** 带正文的文章列表，供全站搜索匹配正文使用 */
+export function getAllPostsWithContent(includeDrafts = false): PostMeta[] {
+  if (!fs.existsSync(postsDirectory)) {
+    return [];
+  }
+
+  const posts = fs
+    .readdirSync(postsDirectory)
+    .filter((file) => file.endsWith(".mdx"))
+    .map((file) => {
+      const post = parsePostFile(file);
+      return { ...toMeta(post), content: post.content };
+    });
+
+  const visible = includeDrafts ? posts : posts.filter(isPublished);
+  return sortByDate(visible);
+}
+
 export function getPostsByCategory(category: PostCategory): PostMeta[] {
   return getAllPosts().filter((post) => post.category === category);
 }
