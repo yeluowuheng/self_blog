@@ -74,6 +74,8 @@ services:
       BACKEND_INTERNAL_URL: http://backend:8080
     volumes:
       - uploads_data:/app/public/uploads
+      # 文章内容放卷里，后台在线编辑后立即生效，重建容器不丢
+      - posts_data:/app/content
     depends_on:
       backend:
         condition: service_healthy
@@ -111,3 +113,4 @@ volumes:
   caddy_data:
   caddy_config:
   uploads_data:
+  posts_data:

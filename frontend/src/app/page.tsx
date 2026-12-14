@@ -6,6 +6,9 @@ import { PostCard } from "@/components/content/PostCard";
 import { getAllPosts, getPostCounts } from "@/lib/posts";
 import { getAllSeries } from "@/lib/series";
 
+// 文章内容在运行时从 content 卷读取，后台改完立即可见
+export const dynamic = "force-dynamic";
+
 export default function HomePage() {
   const counts = getPostCounts();
   const recentPosts = getAllPosts().slice(0, 6);

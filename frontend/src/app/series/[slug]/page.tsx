@@ -4,15 +4,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AuroraBackground } from "@/components/effects/AuroraBackground";
 import { SeriesDetail } from "@/components/content/SeriesList";
-import { getAllSeriesSlugs, getSeriesBySlug } from "@/lib/series";
+import { getSeriesBySlug } from "@/lib/series";
 
 interface SeriesPageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return getAllSeriesSlugs().map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: SeriesPageProps): Promise<Metadata> {
   const { slug } = await params;

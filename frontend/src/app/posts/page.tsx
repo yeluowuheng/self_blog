@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   description: "生活、游戏、技术 — 所有已发布文章",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function PostsArchivePage() {
   const posts = getAllPostsWithContent();
   const tags = getAllTags();

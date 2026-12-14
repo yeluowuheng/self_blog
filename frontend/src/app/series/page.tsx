@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   description: "按主题连载的文章集合",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function SeriesIndexPage() {
   const seriesList = getAllSeries();
 

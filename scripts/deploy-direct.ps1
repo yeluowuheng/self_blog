@@ -43,7 +43,8 @@ param(
     [string]$KeyPath = (Join-Path $env:USERPROFILE '.ssh\jihulab_deploy'),
     [string]$SiteUrl = 'https://www.sunnykun.fun',
     [switch]$SkipBuild,
-    [switch]$Rollback
+    [switch]$Rollback,
+    [switch]$SyncContent
 )
 
 $ErrorActionPreference = 'Stop'
@@ -179,6 +180,8 @@ if (-not $SkipBuild) {
     }
 }
 
+$syncFlag = if ($SyncContent) { "1" } else { "0" }
+
 $standalone = Join-Path $Frontend '.next\standalone'
 if (-not (Test-Path (Join-Path $standalone 'server.js'))) {
     Fail "Build output not found: $standalone\server.js (run without -SkipBuild first)"
@@ -202,6 +205,7 @@ Copy-Item (Join-Path $Frontend 'public') (Join-Path $stage 'public') -Recurse
 Copy-Item (Join-Path $Frontend 'content') (Join-Path $stage 'content') -Recurse
 Copy-Item (Join-Path $Root 'Caddyfile') (Join-Path $stage 'Caddyfile')
 Copy-Item (Join-Path $Root 'docker-compose.yml') (Join-Path $stage 'docker-compose.yml')
+Copy-Item (Join-Path $Root 'scripts\vps-backup.sh') (Join-Path $stage 'vps-backup.sh')
 
 $dockerfile = @'
 FROM node:20-alpine
@@ -213,7 +217,7 @@ COPY standalone/ /app/
 COPY static/ /app/.next/static/
 COPY public/ /app/public/
 COPY content/ /app/content/
-RUN mkdir -p /app/public/uploads && chown -R nextjs:nodejs /app/public/uploads
+RUN mkdir -p /app/public/uploads && chown -R nextjs:nodejs /app/public/uploads /app/content
 USER nextjs
 EXPOSE 3000
 ENV PORT=3000
@@ -247,6 +251,16 @@ cp docker-compose.yml "docker-compose.yml.bak-$TS"
 cp .env ".env.bak-$TS"
 cp "$DIR/Caddyfile" Caddyfile
 cp "$DIR/docker-compose.yml" docker-compose.yml
+if [ -f "$DIR/vps-backup.sh" ]; then
+  cp "$DIR/vps-backup.sh" scripts/vps-backup.sh
+  chmod +x scripts/vps-backup.sh
+  echo "synced scripts/vps-backup.sh"
+fi
+if [ "__SYNC_CONTENT__" = "1" ]; then
+  FE_CID=$(docker compose -f docker-compose.yml -f docker-compose.prod.yml ps -q frontend)
+  docker cp "$DIR/content/." "$FE_CID:/app/content/"
+  echo "content synced from repo into the posts volume"
+fi
 if ! grep -q '^CANONICAL_HOST=' .env; then echo "WARN: CANONICAL_HOST not set in .env (apex redirect disabled)"; fi
 BACKEND_CID=$(docker compose -f docker-compose.yml -f docker-compose.prod.yml ps -q backend)
 BACKEND_IMG=$(docker inspect --format '{{.Config.Image}}' "$BACKEND_CID")
@@ -266,7 +280,7 @@ fi
 rm -rf "$DIR" /tmp/selfblog-deploy-__STAMP__.tar.gz
 echo "Deployed frontend tag: $TAG (previous: $PREV)"
 '@
-$remote = $remote.Replace('__DEPLOY_PATH__', $DeployPath).Replace('__TAG__', $tag).Replace('__STAMP__', $stamp)
+$remote = $remote.Replace('__DEPLOY_PATH__', $DeployPath).Replace('__TAG__', $tag).Replace('__STAMP__', $stamp).Replace('__SYNC_CONTENT__', $syncFlag)
 Invoke-Remote $remote
 
 Start-Sleep -Seconds 4

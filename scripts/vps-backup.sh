@@ -41,8 +41,12 @@ echo "[$(date '+%F %T')] archiving uploads ..."
 docker exec myspace-frontend-1 tar czf - -C /app/public/uploads . < /dev/null \
   > "$BACKUP_DIR/uploads-$STAMP.tar.gz"
 
+echo "[$(date '+%F %T')] archiving content (posts) ..."
+docker exec myspace-frontend-1 tar czf - -C /app/content . < /dev/null \
+  > "$BACKUP_DIR/content-$STAMP.tar.gz"
+
 # 校验：gzip 完整性 + 非空
-for f in "$BACKUP_DIR/mysql-$STAMP.sql.gz" "$BACKUP_DIR/uploads-$STAMP.tar.gz"; do
+for f in "$BACKUP_DIR/mysql-$STAMP.sql.gz" "$BACKUP_DIR/uploads-$STAMP.tar.gz" "$BACKUP_DIR/content-$STAMP.tar.gz"; do
   if ! gzip -t "$f" 2>/dev/null; then
     echo "ERROR: backup is corrupted: $f" >&2
     exit 1
@@ -56,8 +60,10 @@ done
 # 清理过期备份
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'mysql-*.sql.gz' -mtime "+$KEEP_DAYS" -delete
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'uploads-*.tar.gz' -mtime "+$KEEP_DAYS" -delete
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'content-*.tar.gz' -mtime "+$KEEP_DAYS" -delete
 
 DB_SIZE="$(du -h "$BACKUP_DIR/mysql-$STAMP.sql.gz" | cut -f1)"
 UP_SIZE="$(du -h "$BACKUP_DIR/uploads-$STAMP.tar.gz" | cut -f1)"
+CT_SIZE="$(du -h "$BACKUP_DIR/content-$STAMP.tar.gz" | cut -f1)"
 TOTAL="$(find "$BACKUP_DIR" -maxdepth 1 -type f | wc -l)"
-echo "[$(date '+%F %T')] done: mysql=$DB_SIZE uploads=$UP_SIZE (keep ${KEEP_DAYS}d, ${TOTAL} files in $BACKUP_DIR)"
+echo "[$(date '+%F %T')] done: mysql=$DB_SIZE uploads=$UP_SIZE content=$CT_SIZE (keep ${KEEP_DAYS}d, ${TOTAL} files in $BACKUP_DIR)"

@@ -12,7 +12,7 @@ import { PostToc } from "@/components/post/PostToc";
 import { PostViewCounter } from "@/components/post/PostViewCounter";
 import { categories } from "@/config/categories";
 import { formatDate } from "@/lib/utils";
-import { getAllSlugs, getPostBySlug, getRelatedPosts } from "@/lib/posts";
+import { getPostBySlug, getRelatedPosts } from "@/lib/posts";
 import { getSeriesNavigation } from "@/lib/series";
 import { extractToc } from "@/lib/toc";
 
@@ -20,9 +20,7 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export async function generateStaticParams() {
-  return getAllSlugs().map((slug) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;

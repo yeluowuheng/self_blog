@@ -36,6 +36,7 @@
 - 文章目录 TOC（自动提取 ## / ### 标题）
 - RSS 订阅（`/feed.xml`，**全文输出**）
 - 移动端汉堡菜单、默认分享图（`public/og.png`，1200×630）
+- **后台在线写文章**（`/admin/posts`：新建 / 编辑 / 删除 MDX，保存后前台立即生效）
 - 文章草稿（frontmatter `draft: true` 不公开）
 - 留言板（Spring Boot + MySQL，**审核后公开**）
 - 新留言通知（Telegram / 邮件，可选配置）
@@ -64,12 +65,12 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-direct.ps1 -Rollback
 
 ### 备份（每天 03:30 自动跑）
 
-服务器上 `scripts/vps-backup.sh` 会把数据库和上传图片打包到 `/opt/backup`，保留 7 天：
+服务器上 `scripts/vps-backup.sh` 会把数据库、上传图片和**文章内容**打包到 `/opt/backup`，保留 7 天：
 
 ```bash
 cd /opt/myspace
 bash scripts/vps-backup.sh            # 手动跑一次
-ls -lh /opt/backup                     # mysql-*.sql.gz / uploads-*.tar.gz
+ls -lh /opt/backup                     # mysql-*.sql.gz / uploads-*.tar.gz / content-*.tar.gz
 cat /var/log/myspace-backup.log        # 定时任务日志
 ```
 
@@ -88,6 +89,35 @@ docker compose restart backend
 docker run --rm -i -v myspace_uploads_data:/data -v /opt/backup:/backup alpine \
   sh -c 'tar xzf /backup/uploads-<时间戳>.tar.gz -C /data'
 ```
+
+恢复文章内容：
+
+```bash
+docker run --rm -i -v myspace_posts_data:/data -v /opt/backup:/backup alpine \
+  sh -c 'tar xzf /backup/content-<时间戳>.tar.gz -C /data'
+docker compose restart frontend
+```
+
+## 后台写文章（在线编辑器）
+
+登录 `/admin/login` → **文章列表**（`/admin/posts`），可以直接：
+
+- 新建文章：填标题、URL 标识、日期、分区、标签、摘要、封面（可直接选图上传）、系列、草稿开关，正文用 Markdown/MDX 写；
+- 编辑/删除已有文章（删除带确认弹框）；
+- 保存后**前台立即生效**，不需要重新构建或部署。
+
+实现方式：文章目录 `content` 挂载成 Docker 卷（`myspace_posts_data`），内容相关页面改为运行时渲染（读卷里的 `.mdx`），所以改完刷新即见。
+
+需要注意：
+
+- **线上文章以卷里的文件为准**。本地 `frontend/content/posts` 只在首次部署时作为初始内容；之后本地改文章再发布不会覆盖线上（避免把线上编辑覆盖掉）。
+- 如果确实想让 Git 里的内容覆盖线上（比如恢复备份、批量导入），用 `-SyncContent`：
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File scripts\deploy-direct.ps1 -SyncContent
+  ```
+
+- 想导出一份线上文章到本地：`docker cp myspace-frontend-1:/app/content/posts ./content-backup`
 
 ## 快速部署（VPS + GitLab，历史方案）
 
@@ -181,9 +211,9 @@ pytest -v
 
 详见 **[e2e-tests/README.md](e2e-tests/README.md)**。UI 测试只在本地跑（需要装浏览器），未纳入 GitHub Actions。
 
-## 写内容
+## 文章格式（MDX）
 
-`frontend/content/posts/*.mdx`：
+在线编辑器写的就是下面的 MDX 文件（也可以直接改卷里的文件）：
 
 ```mdx
 ---
